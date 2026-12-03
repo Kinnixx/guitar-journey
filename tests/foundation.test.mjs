@@ -31,7 +31,7 @@ test("migration enforces private journals and consistent song ownership in Postg
     const a = "10000000-0000-0000-0000-000000000001";
     const b = "10000000-0000-0000-0000-000000000002";
     await db.query("insert into auth.users values ($1), ($2)", [a, b]);
-    await db.exec(await readFile(new URL("../supabase/migrations/202612030001_web_foundation.sql", import.meta.url), "utf8"));
+    await db.exec(await readFile(new URL("../supabase/migrations/20261203102935_web_foundation.sql", import.meta.url), "utf8"));
     async function useUser(id) {
       await db.exec("reset role");
       await db.query("select set_config('request.jwt.claim.sub', $1, false)", [id]);
