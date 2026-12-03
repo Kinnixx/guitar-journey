@@ -47,11 +47,20 @@ test("migration enforces private journals and consistent song ownership in Postg
     assert.deepEqual((await db.query("update public.practice_sessions set duration=40 where id=$1 returning id", [aSession])).rows, []);
     assert.deepEqual((await db.query("delete from public.songs where id=$1 returning id", [aSong])).rows, []);
     await assert.rejects(db.query(session, [aSong]), { code: "23503" });
+    const bSong = (await db.query("insert into public.songs(title,artist,progress,bpm,goal,color) values ('Song B','Artist',0,60,100,'#e8a14b') returning id")).rows[0].id;
+    const bSession = (await db.query(session, [bSong])).rows[0].id;
+    assert.deepEqual((await db.query("select id from public.songs")).rows, [{ id: bSong }]);
+    assert.deepEqual((await db.query("select id from public.practice_sessions")).rows, [{ id: bSession }]);
+    await assert.rejects(db.query("insert into public.practice_sessions(song_id,practice_date,duration,bpm,progress,motivation) values ($1,current_date + 14,20,60,5,8)", [bSong]), { code: "23514" });
     await db.exec("reset role; set role anon");
     await assert.rejects(db.query("select id from public.songs"), { code: "42501" });
     await useUser(a);
+    assert.deepEqual((await db.query("select id from public.songs")).rows, [{ id: aSong }]);
+    assert.deepEqual((await db.query("select id from public.practice_sessions")).rows, [{ id: aSession }]);
     assert.equal((await db.query("update public.practice_sessions set duration=40 where id=$1 returning duration", [aSession])).rows[0].duration, 40);
     await db.query("delete from public.songs where id=$1", [aSong]);
     assert.deepEqual((await db.query("select id from public.practice_sessions")).rows, []);
+    await useUser(b);
+    assert.deepEqual((await db.query("select id from public.practice_sessions")).rows, [{ id: bSession }]);
   } finally { await db.close(); }
 });
